@@ -2907,7 +2907,7 @@ if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.ma
 </div>
 
 <script>
-const GAME_VER = "V730";
+const GAME_VER = "V731";
 const LIN = { n: [11, 65], hp: [15.6, 1320.8], sp: [1.28, 1.67], g: [0.87, 0.61] };   /* V485: Start W1 → Ende W150, linear (Martin 08.11.) */
 function lin(k, w) { const a = LIN[k]; return a[0] + (a[1] - a[0]) * (Math.max(1, Math.min(150, w)) - 1) / 149; }
 /* ===== V456: Sprachschicht ===== */
@@ -9041,7 +9041,8 @@ function nzLair(c, b) {   /* V378: geheimnisvolles Sperrgebiet, je Kontinent and
 function nzBest(c) { return +LS.get("tarnturm-nuts-best-" + c) || 0; }
 function nzUnl() { try { return JSON.parse(LS.get("tarnturm-nuts-unl") || "[]") || []; } catch (e) { return []; } }
 function nzReached(c) { if (!S || S.nuts) return false; const b = NZ_BASES[c]; return S.wave > b || (S.wave === b && !S.inWave); }
-function nzAvailable(c) { return nzReached(c) || nzUnl().includes(c); }
+function nzEver(c) { const b = NZ_BASES[c]; let cp = 0; try { cp = window.__cpGet ? +window.__cpGet() || 0 : 0; } catch (e) {} return nzUnl().includes(c) || getBest("pro") > b || cp > b; }   /* V731: einmal erreicht = für immer offen (auch nach W150) */
+function nzAvailable(c) { return nzReached(c) || nzEver(c); }
 function nzFirstOpen(c) { return nzReached(c) && !((S.nutsDone || {})[c] >= 0); }
 const NZ = { frozen: null, first: false, ending: false };
 // Spaß-Rufzeichen (erfunden, nie echte Namen)
@@ -9349,12 +9350,13 @@ try { const st = document.createElement("style"); st.textContent = `.chRow{align
 #ovSquad .chSend{flex:none!important;width:auto!important;min-width:0!important;height:22px!important;min-height:0!important;margin:0!important;padding:0 10px!important;border-radius:999px!important;border:2px solid #3a2414!important;background:#ff5fa2!important;box-shadow:0 2px 0 #3a2414!important;color:#fff!important;font-family:Bangers,system-ui!important;font-size:13px!important;letter-spacing:.5px!important;line-height:1!important;cursor:pointer;transform:none!important}
 #ovSquad .chSend::before,#ovSquad .chSend::after{display:none!important}`; document.head.appendChild(st); } catch (e) {}
 window.__ch = { get L() { return CH; }, hit: (k, v, g) => chHit(k, v, g), tq: () => chTQ.length, html: () => chHtml(), url: (k, v, g) => chUrl(k, v, g), reload: () => { CH = chLoad(); } };   /* Test-Haken */
-function startDetour(c) {
+function startDetour(c, solo) {   /* V731: solo = ohne laufende Tour (z. B. nach dem Finale), Ende → Hauptmenü */
   if (TUT.on) { try { TUT.on = false; S.coachHold = false; $("coach").hidden = true; coachHi(null); } catch (e) {} }   /* V476: Tutorial gehört nicht in die Höhle (bleibt für das nächste normale Spiel offen) */
-  const fr = buildSave(); if (!fr) return; LS.del("capy-nz-save"); NZ.frozen = fr; window.__NZF = fr; NZ.first = nzFirstOpen(c); NZ.ending = false;
-  const seen = { ...(S.seen || {}) };
+  const fr = solo ? null : buildSave(); if (!fr && !solo) return; LS.del("capy-nz-save"); NZ.frozen = fr; window.__NZF = fr; NZ.first = solo ? false : nzFirstOpen(c); NZ.ending = false; NZ.solo = !!solo;
+  const seen = { ...((S && S.seen) || {}) };
+  if (solo) { const b = NZ_BASES[c]; try { for (const k of Object.keys(INTRO_MON)) if (monFrom(k) <= b) seen[k] = true; for (const k of Object.keys(UNLOCK_NAME)) if (unlockedAt(k) <= b) seen["g:" + k] = true; if (b >= ELITE_FROM) seen["g:elite"] = true; } catch (e) {} }   /* V731: Vorstellungen gelten als gesehen */
   newGame(); S.started = true; S.cpRun = true; S.ff = false;
-  S.nuts = { c, base: NZ_BASES[c], lvl: 0, cleared: 0, first: NZ.first, mainW: Math.max(1, Math.min(NZ_BASES[c], +fr.wave || NZ_BASES[c])) };   /* V373: Stand im Hauptspiel */
+  S.nuts = { c, base: NZ_BASES[c], lvl: 0, cleared: 0, first: NZ.first, mainW: fr ? Math.max(1, Math.min(NZ_BASES[c], +fr.wave || NZ_BASES[c])) : NZ_BASES[c] };   /* V373: Stand im Hauptspiel */
   S.wave = NZ_BASES[c]; S.gold = NZ_KIT.gold + NZ_KIT.towerGold; S.lives = NZ_KIT.lives; S.snipes = 2; S.mixers = 2; S.teslas = 2; S.chomps = 2; S.tons = 2; S.locks = 2; for (const [k, f] of [["snipe", "snipes"], ["mix", "mixers"], ["tesla", "teslas"], ["chomp", "chomps"], ["ton", "tons"], ["lock", "locks"]]) if (!unlocked(k)) S[f] = 0;   /* V373: nur Vorgestelltes */   /* V183: Grundausstattung – von jedem Special 2 Stück, dazu Gold für 2 voll ausgebaute Türme */ S.waveCD = 12; S.seen = seen; S.tonIntroGift = true; S.gotSplat = true;
   for (const id of ["ovStart", "ovOver", "ovPause"]) $(id).hidden = true;
   S.dirty = true; rebuild(); drawNext(); nzBadgeSync(); lvLabel();
@@ -9424,7 +9426,7 @@ function nutsContinue() {
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-nzcont]"); if (b) { e.stopPropagation(); nutsContinue(); } }, true);
 window.__nzCont = { has: () => nzHasSave(), go: () => nutsContinue() };
 function nutsResume(c, cleared, first) {
-  LS.del("capy-nz-save"); const fr = NZ.frozen; ovRes.hidden = true; document.body.classList.remove("inNuts"); NZ.frozen = null; window.__NZF = null; NZ.ending = false;
+  LS.del("capy-nz-save"); const fr = NZ.frozen; ovRes.hidden = true; document.body.classList.remove("inNuts"); NZ.frozen = null; window.__NZF = null; NZ.ending = false; NZ.solo = false;
   if (!fr || !loadGame(fr)) { $("btnHQ").click(); return; }
   S.nutsAsk = { ...(S.nutsAsk || {}), [c]: 1 };
   if (first) { S.nutsDone = { ...(S.nutsDone || {}), [c]: cleared }; S.nutsBonus = Math.min(120, (S.nutsBonus || 0) + cleared); }
@@ -9856,11 +9858,11 @@ try { window.__TT.v180 = { NZ, startDetour, nutsEnd, nutsResume, showSign, nutsC
       const nz = window.__nzHit; window.__nzHit = null; if (!nz || mode !== "browse") return; if (performance.now() - (window.__mapDragT || 0) < 300) return;
       e.stopPropagation(); e.stopImmediatePropagation(); const c = +nz.dataset.nz, nm = contName(c), w = curWave(), g = posOf(w).g, done = Math.max(0, Math.min(6, g - c * 6));
       ov.classList.remove("wv"); ov.querySelector(".mapWorldBtn").textContent = "WORLD"; go(contCam(c), 800); ov.querySelector(".mapReplay").hidden = true;
-      const open = w > NZ_BASES[c] || nzUnl().includes(c);
+      const open = w > NZ_BASES[c] || nzEver(c);
       if (!open) { label(nm, `NUTS · ${nzWord(c)}`, `Finish ${nm} first · ${done} of 6 places cleared · then the Nuts detour opens`); try { snd("close"); } catch (er) {} nz.classList.remove("shake"); void nz.offsetWidth; nz.classList.add("shake"); return; }
       if (S && S.nuts && !S.over) { label(nm, `NUTS · ${nzWord(c)}`, "You are already on a Nuts detour · finish or leave it first"); try { snd("uiTap"); } catch (er) {} return; }
       const running = !!(S && S.started && !S.over && !S.nuts && !S.replay), rs = document.getElementById("btnResume"), hasSave = !!(rs && rs.getClientRects().length);
-      if (!running && !hasSave) { label(nm, `NUTS · ${nzWord(c)}`, "Start your tour first · the Nuts detour opens from the pause menu"); try { snd("uiTap"); } catch (er) {} return; }
+      if (!running && !hasSave) { label(nm, `NUTS · ${nzWord(c)}`, `${NZ_MAX} levels · no mercy · best L${nzBest(c)}`); try { snd("start"); } catch (er) {} hide(); setTimeout(() => { try { for (const id of ["ovStart", "ovOver", "ovPause"]) $(id).hidden = true; startDetour(c, true); } catch (er) {} }, 80); return; }   /* V731: nach dem Finale direkt in die Höhle */
       label(nm, `NUTS · ${nzWord(c)}`, `${NZ_MAX} levels · no mercy · best L${nzBest(c)}`); try { snd("start"); } catch (er) {}
       const kick = () => { try { if (S && S.started && !S.over && !S.nuts) { for (const id of ["ovStart", "ovOver", "ovPause"]) $(id).hidden = true; startDetour(c); } } catch (er) {} };
       if (running) { hide(); setTimeout(kick, 80); return; }
