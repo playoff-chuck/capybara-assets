@@ -996,6 +996,7 @@ body.duelOn:not(.duelPick) #bLeft,body.duelOn:not(.duelPick) #bRight,body.duelOn
 .specGo input{width:72px;padding:6px;border:2px solid #17150c;border-radius:6px;font-size:16px;font-weight:700;text-align:center;background:#fff8e1;color:#17150c}
 
 /* ALL IN: klein und edel; ab Welle 20 Premium (Gold, Glanz) */
+.allIn.lv3{margin-top:6px}   /* V732 */
 .allIn{display:flex!important;align-items:center;gap:10px;width:100%;min-height:0!important;padding:7px 12px!important;border:1.5px solid #c9a24a!important;border-radius:8px!important;background:linear-gradient(180deg,#22281a,#151a10)!important;box-shadow:inset 0 1px 0 rgba(255,230,160,.12),0 2px 0 #0b0e07!important;color:#f3e3b0!important;text-align:left;position:relative;overflow:hidden}
 .allIn .aiMark{font-style:normal;font-size:15px;color:#d8b25a;width:18px;text-align:center}
 .allIn .aiTxt{flex:1;display:flex;flex-direction:column;line-height:1.15;min-width:0}
@@ -2907,7 +2908,7 @@ if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.ma
 </div>
 
 <script>
-const GAME_VER = "V731";
+const GAME_VER = "V732";
 const LIN = { n: [11, 65], hp: [15.6, 1320.8], sp: [1.28, 1.67], g: [0.87, 0.61] };   /* V485: Start W1 → Ende W150, linear (Martin 08.11.) */
 function lin(k, w) { const a = LIN[k]; return a[0] + (a[1] - a[0]) * (Math.max(1, Math.min(150, w)) - 1) / 149; }
 /* ===== V456: Sprachschicht ===== */
@@ -7008,6 +7009,19 @@ function allInPlan(t) {
   let cost = 0; t.w.forEach(w => cost += up(w.type, w.lvl)); add.forEach(k => cost += WEAP[k].cost + up(k, 1));
   return { add, cost, price: Math.round(cost * 1.1) };
 }
+function lv3Plan(t) {   /* V732: Stufe-3-Paket – gleiche Zusammenstellung wie ALL IN, aber nur bis Stufe 3, regulärer Preis */
+  const T = 3, L = limits(Math.max(1, S.wave)), up = (k, from) => { let c = 0; for (let l = from; l < T; l++) c += lvlCost(k, l); return c; };
+  const have = {}; t.w.forEach(w => have[w.type] = (have[w.type] || 0) + 1);
+  let free = L.weapons - t.w.length; const add = [];
+  for (const k of ["mg", "kan", "frost", "mg"]) { if (free <= 0 || !unlocked(k)) continue; if ((have[k] || 0) > 0) { have[k]--; continue; } add.push(k); free--; }
+  let cost = 0; t.w.forEach(w => cost += up(w.type, w.lvl)); add.forEach(k => cost += WEAP[k].cost + up(k, 1));
+  return { add, cost, price: cost };
+}
+function lv3Pack(t) {
+  const p = lv3Plan(t); if (!p.cost || S.gold < p.price) { snd("nope"); return; }
+  S.gold -= p.price; t.w.forEach(w => { if (w.lvl < 3) w.lvl = 3; }); p.add.forEach(k => t.w.push({ type: k, lvl: 3, cd: 0 }));
+  snd("powerup"); setTimeout(() => snd("shopBuy"), 150); praise("LEVEL 3!", 2, "Great!"); fxText(t.x, t.y, `PACK −${p.price}`, "#f2cf5b"); renderSheet();
+}
 function allIn(t) {
   const p = allInPlan(t); if (!p.cost || S.gold < p.price) { snd("nope"); return; }
   S.gold -= p.price; t.w.forEach(w => w.lvl = maxLvl()); p.add.forEach(k => t.w.push({ type: k, lvl: maxLvl(), cd: 0 }));
@@ -7023,6 +7037,7 @@ function renderSheet() { $("sheetIn").classList.remove("pk");
     $("sheetIn").innerHTML = h; return;
   }
   { const p = allInPlan(t); if (p.cost && S.wave >= 3) setTimeout(() => hint("allin", "ALL IN", "One tap: every weapon, max level, +10 %.", "sAllIn"), 300); if (p.cost) { const prem = S.wave >= ELITE_FROM; h += `<button id="sAllIn" class="allIn${prem ? " prem" : ""}" ${S.gold < p.price ? "disabled" : ""}><i class="aiMark">${prem ? "★" : "◆"}</i><span class="aiTxt"><b>${prem ? "ELITE ALL IN" : "ALL IN"}</b><small>${[...t.w.map(w => w.type), ...p.add].map(k => WEAP[k].name).join(" · ")} · level ${maxLvl()}</small></span><span class="aiPrice">${p.price}<small>gold</small></span></button>`; } }
+  if (maxLvl() > 3) { const p = lv3Plan(t); if (p.cost) h += `<button id="sLv3" class="allIn lv3" ${S.gold < p.price ? "disabled" : ""}><i class="aiMark">◆</i><span class="aiTxt"><b>LEVEL 3 PACK</b><small>${[...t.w.map(w => w.type), ...p.add].map(k => WEAP[k].name).join(" · ")} · Level 3</small></span><span class="aiPrice">${p.price}<small>gold</small></span></button>`; }   /* V732 */
   for (let i = 0; i < L.weapons; i++) {
     const w = t.w[i];
     h += `<div class="slot"><h4>Weapon ${i + 1}</h4>`;
@@ -7067,6 +7082,7 @@ $("sheet").addEventListener("click", e => {
   if (!S.sel) return;
   const t = S.sel;
   if (b.id === "sAllIn") { allIn(t); return; }
+  if (b.id === "sLv3") { lv3Pack(t); return; }   /* V732 */
   if (b.dataset.buy) { const k = b.dataset.buy; if (unlocked(k) && S.gold >= WEAP[k].cost) { S.gold -= WEAP[k].cost; t.w.push({ type: k, lvl: 1, cd: 0 }); snd("shopBuy"); } renderSheet(); }
   else if (b.dataset.up) { const w = t.w[+b.dataset.up], c = upCost(w); if (S.gold >= c && w.lvl < maxLvl()) { S.gold -= c; w.lvl++; snd("powerup"); if (w.lvl >= maxLvl()) praise("MAXED OUT", 1, "Maxed out!"); } renderSheet(); }
   else if (b.id === "sSell") { snd("sell"); S.gold += Math.round(towerValue(t) / 2); S.towers.delete(t.y * GW + t.x); closeSheet(); }
