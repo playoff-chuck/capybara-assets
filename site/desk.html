@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capybara Squad</title><link rel="icon" href="/icons/icon-192.png"><meta name="theme-color" content="#2b1d12">
+<!-- V735: PC-Ansicht – das Spiel läuft am PC in einem Handy-Rahmen (412×800), auf Fensterhöhe skaliert. Gleiche Anordnung wie am Handy: Gesichter, Schriften, Fenster wie getestet. -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d140c}
+body{background:radial-gradient(120% 90% at 50% 40%,#3d5a2a 0%,#24341a 45%,#140d07 100%)}
+#fr{position:absolute;left:50%;top:0;transform-origin:0 0;border:0;background:#2b1d12;box-shadow:0 0 0 3px #3a2414,0 18px 60px rgba(0,0,0,.6);border-radius:18px;overflow:hidden}
+#hint{position:fixed;right:14px;bottom:10px;font:600 12px/1.4 system-ui,sans-serif;color:rgba(255,246,230,.55);text-align:right;pointer-events:none}
+#hint b{color:rgba(255,246,230,.8)}
+@media (max-width:900px){#hint{display:none}}
+</style></head><body>
+<iframe id="fr" title="Capybara Squad" allow="autoplay; clipboard-write; web-share; fullscreen 'none'" width="412" height="800"></iframe>
+<div id="hint"><b>←→</b> move · <b>↑</b> turn · <b>↓</b> faster · <b>SPACE</b> drop / OK<br><b>T</b> shop · <b>Q</b> pocket · <b>P</b> pause · <b>M</b> sound</div>
+<script>
+(function () {
+  var W = 412, H = 800, fr = document.getElementById("fr");
+  var q = location.search ? "&" + location.search.slice(1) : "";
+  fr.src = "/index.html?pc=1" + q + location.hash;
+  function fit() {
+    var z = Math.min((innerHeight - 0) / H, (innerWidth - 20) / W); if (!(z > 0)) z = 1;
+    window.__capyZ = z;
+    fr.style.transform = "scale(" + z + ")";
+    fr.style.marginLeft = (-W * z / 2) + "px";
+    fr.style.top = Math.max(0, (innerHeight - H * z) / 2) + "px";
+    fr.style.borderRadius = (z * H >= innerHeight - 1 ? 0 : 18) + "px";
+    try { fr.contentWindow.dispatchEvent(new Event("resize")); } catch (e) {}
+  }
+  fit(); addEventListener("resize", fit);
+  /* Tastatur: Fokus immer im Spiel */
+  function foc() { try { fr.contentWindow.focus(); } catch (e) {} }
+  fr.addEventListener("load", function () { foc(); try { fr.contentWindow.dispatchEvent(new Event("resize")); fr.contentDocument.title && (document.title = fr.contentDocument.title); } catch (e) {} });
+  addEventListener("mousedown", function (e) { if (e.target !== fr) setTimeout(foc, 0); });
+  addEventListener("focus", foc);
+  addEventListener("keydown", function (e) { try { foc(); var ev = new KeyboardEvent("keydown", { key: e.key, code: e.code, keyCode: e.keyCode, bubbles: true, cancelable: true }); if (!fr.contentWindow.dispatchEvent(ev)) e.preventDefault(); } catch (er) {} });
+  /* Eigene Adresse in der Leiste mitführen (Teilen-Links bleiben richtig) */
+})();
+</script></body></html>
