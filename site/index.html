@@ -2908,7 +2908,7 @@ if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.ma
 </div>
 
 <script>
-const GAME_VER = "V733";
+const GAME_VER = "V734";
 const LIN = { n: [11, 65], hp: [15.6, 1320.8], sp: [1.28, 1.67], g: [0.87, 0.61] };   /* V485: Start W1 → Ende W150, linear (Martin 08.11.) */
 function lin(k, w) { const a = LIN[k]; return a[0] + (a[1] - a[0]) * (Math.max(1, Math.min(150, w)) - 1) / 149; }
 /* ===== V456: Sprachschicht ===== */
@@ -6013,7 +6013,7 @@ function hkScene(figs) {   /* V691: Figuren hinter der Saftbar, je ein Glas Karo
 function hkFinish() {
   try { if (!HK.coach && !HK.trial && S && !S.testRun && !S.nuts && (LS.get("capy-coach-ad1") !== "1" || (LS.get("capy-coach-ad2") !== "1" && coachLeft() === 0 && (LS.set("capy-coach-ad2", "1"), true)))) window.__coachAdPend = 1;   /* V600: 2. Hack (W12) noch einmal, wenn nicht gebucht */ } catch (e) {}   /* V572 */
   const mine = HK.cells.filter(c => c === HK.me).length;
-  if (mine === 6 && !window.__hkFree) { toast("DRAW · 6 : 6 · the circuit rewires", "HACK", 1800); startDuel(true); return; }   /* V627: Gratis-Hack nur einmal */
+  if (mine === 6) { toast("DRAW · 6 : 6 · the circuit rewires", "HACK", 1800); startDuel(true); return; }   /* V627: Gratis-Hack nur einmal */
   HK.phase = "done"; const win = mine > 6; try { if (win && !HK.coach && S && !S.testRun) chHit("hk", 1); } catch (e) {} snd("arcade", false); $("hkAgain").hidden = !(HK.coach && coachLeft() > 0);   /* V694: kein «Again (test)» mehr */
   if (HK.coach) { $("hackCv").hidden = true; const res = $("hackRes"); res.hidden = false; res.classList.toggle("win", win); res.classList.toggle("lose", !win);
     $("hkResTag").textContent = "COACH OLLIE"; $("hkResTag").hidden = false; $("hkResTag").classList.remove("bad"); $("hkResT").textContent = win ? "NICE ROUND!" : "GOOD TRY!"; $("hkDevT").textContent = "";
@@ -7208,6 +7208,25 @@ window.addEventListener("keydown", e => {
   else if (k === "p" || k === "P") S.paused = !S.paused; else if (k === "s" || k === "S") $("bPocket").click();
   else if (k === "Escape") { S.mode = null; closeSheet(); }
 });
+/* V734: Shop/Pocket/Wave schon beim Drücken (am PC ging der Klick verloren, wenn Maus beim Loslassen nicht mehr auf dem Knopf war) */
+["bBuild", "bPocket", "bWave"].forEach(id => { const el = $(id); if (!el) return;
+  el.addEventListener("pointerdown", e => { if (e.button) return; el.__pdT = performance.now(); el.__syn = 1; try { el.click(); } finally { el.__syn = 0; } });
+  el.addEventListener("click", e => { if (el.__syn || e.detail === 0) return; if (performance.now() - (el.__pdT || 0) < 1500) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); });
+/* V734: Leertaste/Enter = Hauptknopf des offenen Fensters (PC) */
+window.__primBtn = () => { try {
+  if (S && S.duel && $("hackRes") && $("hackRes").hidden) return null;   // Hack-Duell: Tasten gehören dem Spiel
+  let best = null, ba = 0;
+  document.querySelectorAll("button").forEach(b => {
+    if (!(b.matches(".btn-accent,.btn-big,.playBtn,.mapPlay") || /▶/.test(b.textContent || ""))) return;   // Hauptknöpfe: orange/groß oder mit ▶
+    if (b.disabled || b.closest(".deck") || b.closest("#coach")) return; const r = b.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight) return;
+    const cs = getComputedStyle(b); if (cs.visibility === "hidden" || +cs.opacity === 0 || cs.pointerEvents === "none") return;
+    const hit = document.elementFromPoint(Math.min(innerWidth - 1, r.left + r.width / 2), Math.min(innerHeight - 1, r.top + r.height / 2)); if (!hit || !(hit === b || b.contains(hit))) return;   // nicht verdeckt
+    const a = r.width * r.height; if (a > ba) { ba = a; best = b; } });
+  return best; } catch (e) { return null; } };
+window.addEventListener("keydown", e => { try {
+  if ((e.key !== " " && e.key !== "Enter") || e.altKey || e.ctrlKey || e.metaKey) return; const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  const sp = document.getElementById("splash"); if (sp && sp.getClientRects().length && getComputedStyle(sp).display !== "none") { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) sp.click(); return; }   /* Startbild */
+  const b = window.__primBtn(); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; b.click(); } catch (er) {} }, true);
 document.addEventListener("visibilitychange", () => { if (document.hidden && S.started && !S.over && !["ovIntro", "sheet", "ovHack", "ovJoin", "ovCamp", "ovGive", "ovOrders", "ovWave", "ovLines", "ovKills", "ovTime", "ovPause"].some(id => { const e = document.getElementById(id); return e && !e.hidden; })) S.paused = true; });
 const MEM = {};
 const LS = { get(k) { try { const v = localStorage.getItem(k); return v === null ? (MEM[k] ?? null) : v; } catch (e) { return MEM[k] ?? null; } }, set(k, v) { MEM[k] = String(v); try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { delete MEM[k]; try { localStorage.removeItem(k); } catch (e) {} } };
