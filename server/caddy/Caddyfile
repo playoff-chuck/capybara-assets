@@ -31,6 +31,8 @@
     }
   }
   handle /media/* {
+    @taxhtml path /media/taxis/ /media/taxis/index.html /media/taxis/manifest.json /media/taxis/version.json
+    header @taxhtml Cache-Control "no-cache"
     root * /srv
     file_server
   }
