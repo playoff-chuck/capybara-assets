@@ -65,3 +65,25 @@ playcapybarasquad.com, www.playcapybarasquad.com {
     file_server
   }
 }
+
+www.playparkhaus.com {
+  redir https://playparkhaus.com{uri} permanent
+}
+
+playparkhaus.com {
+  encode zstd gzip
+  handle /parkapi/* {
+    request_body {
+      max_size 20KB
+    }
+    reverse_proxy 127.0.0.1:8813
+  }
+  @nc path / /index.html /manifest.json /version.json /sw.js /privacy.html
+  header @nc Cache-Control "no-cache"
+  @al path /.well-known/assetlinks.json
+  header @al Content-Type "application/json"
+  handle {
+    root * /srv/media/taxis
+    file_server
+  }
+}
