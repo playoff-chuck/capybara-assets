@@ -188,7 +188,7 @@ def admin_stats(c, days):
     for u in U.values(): chans[u["ch"]] = chans.get(u["ch"], 0) + 1
     n = len(U)
     steps = [("geöffnet", n), ("gestartet", sum(1 for u in U.values() if u["start"] or u["w"] > 0))]
-    for i in range(1, 11): steps.append((f"Lektion {i}", sum(1 for u in U.values() if u["tut"] >= i)))
+    for i in range(1, 12): steps.append((f"Lektion {i}", sum(1 for u in U.values() if u["tut"] >= i)))
     steps += [("Urkunde", sum(1 for u in U.values() if u["cert"])), ("Welle 5", sum(1 for u in U.values() if u["w"] >= 5)),
               ("Welle 10", sum(1 for u in U.values() if u["w"] >= 10)), ("Welle 30", sum(1 for u in U.values() if u["w"] >= 30))]
     funnel = [{"step": a, "n": b, "pct": round(100 * b / n, 1) if n else 0} for a, b in steps]
@@ -1004,7 +1004,7 @@ def build_report():
             by = d.get("dby") or {}
             w.writerow([i + 1, uid, d.get("nm") or "", team, a.get("ch", ""), d.get("lang") or "", a.get("dev", ""), d.get("os") or "", d.get("app") or "", d.get("scr") or "", d.get("tz") or "", d.get("ver") or "",
                         _msk(r["first"]), _msk(r["last"]), r["n"], a.get("s", 0), round(a.get("sec", 0) / 60), round(max(d.get("t") or 0, ALLS.get(uid, 0)) / 60), d.get("bw") or 0, cur_s,
-                        d.get("cp") or 0, "ja" if d.get("tut") else (f"nein (bis Schritt {TUTN[uid]}/10)" if TUTN.get(uid) else "nein"), d.get("d") or 0, " ".join(f"{k}:{v}" for k, v in by.items()), e.get("wend", 0), e.get("death", 0), e.get("near", 0), e.get("idle", 0), e.get("quit", 0),
+                        d.get("cp") or 0, "ja" if d.get("tut") else (f"nein (bis Schritt {TUTN[uid]}/11)" if TUTN.get(uid) else "nein"), d.get("d") or 0, " ".join(f"{k}:{v}" for k, v in by.items()), e.get("wend", 0), e.get("death", 0), e.get("near", 0), e.get("idle", 0), e.get("quit", 0),
                         e.get("buy", 0), e.get("ad", 0), e.get("hack", 0), e.get("error", 0), f"{e.get('poll_up', 0)}/{e.get('poll_mid', 0)}/{e.get('poll_down', 0)}",
                         f"{e.get('thief_come', 0)}/{e.get('thief_steal', 0)}/{e.get('thief_wolf', 0)}/{e.get('thief_gone', 0)}", e.get("thief_gold", 0),
                         (f["stars"] or "") if f else "", (f["msg"] or "") if f else ""])
