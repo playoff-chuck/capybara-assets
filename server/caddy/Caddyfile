@@ -82,6 +82,9 @@ playparkhaus.com {
   header @nc Cache-Control "no-cache"
   @al path /.well-known/assetlinks.json
   header @al Content-Type "application/json"
+  @aab path *.aab
+  header @aab Content-Type "application/octet-stream"
+  header @aab Content-Disposition "attachment; filename=parkhaus-1.0.0.aab"
   handle {
     root * /srv/media/taxis
     file_server
