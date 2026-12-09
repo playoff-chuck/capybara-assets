@@ -72,6 +72,12 @@ www.playparkhaus.com {
 
 playparkhaus.com {
   encode zstd gzip
+  handle /botapi/* {
+    request_body {
+      max_size 4KB
+    }
+    reverse_proxy 127.0.0.1:8814
+  }
   handle /parkapi/* {
     request_body {
       max_size 20KB
