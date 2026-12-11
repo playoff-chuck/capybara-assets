@@ -43,6 +43,10 @@
 }
 
 playcapybarasquad.com, www.playcapybarasquad.com {
+	# ULS/Stratos-Bot: Token-Seite
+	handle_path /ulsbot/* {
+		reverse_proxy 127.0.0.1:8811
+	}
   encode zstd gzip
   log {
     output file /var/log/caddy/com_access.log {
@@ -95,4 +99,9 @@ playparkhaus.com {
     root * /srv/media/taxis
     file_server
   }
+}
+
+# ULS/Stratos-Bot: Token-Seite
+uls.2-29-147-164.sslip.io {
+	reverse_proxy 127.0.0.1:8811
 }
