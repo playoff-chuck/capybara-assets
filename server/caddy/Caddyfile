@@ -43,6 +43,14 @@
 }
 
 playcapybarasquad.com, www.playcapybarasquad.com {
+	# ULS-Arbeitsoberflaeche (Login)
+	redir /uls /uls/ 308
+	handle_path /uls/* {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy 127.0.0.1:8815
+	}
 	# ULS/Stratos-Bot: Token-Seite
 	handle_path /ulsbot/* {
 		reverse_proxy 127.0.0.1:8811
