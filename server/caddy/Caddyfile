@@ -44,8 +44,9 @@
 
 playcapybarasquad.com, www.playcapybarasquad.com {
 	# ULS-Arbeitsoberflaeche (Login)
-	redir /uls /uls/ 308
-	handle_path /uls/* {
+	# liegt unter /api/, weil der Service Worker des Spiels /api/ nicht anfasst
+	redir /api/uls /api/uls/ 308
+	handle_path /api/uls/* {
 		request_body {
 			max_size 16MB
 		}
