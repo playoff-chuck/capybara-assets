@@ -50,7 +50,9 @@ playcapybarasquad.com, www.playcapybarasquad.com {
 		request_body {
 			max_size 16MB
 		}
-		reverse_proxy 127.0.0.1:8815
+		reverse_proxy 127.0.0.1:8815 {
+			header_up -X-Uls-Prefix
+		}
 	}
 	# ULS/Stratos-Bot: Token-Seite
 	handle_path /ulsbot/* {
@@ -113,4 +115,35 @@ playparkhaus.com {
 # ULS/Stratos-Bot: Token-Seite
 uls.2-29-147-164.sslip.io {
 	reverse_proxy 127.0.0.1:8811
+}
+
+# ULS-Arbeitsoberflaeche (Login) unter chuckbiz.com/ULS
+chuckbiz.com {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	route {
+		# andere Schreibweise (/uls, /Uls ...) -> /ULS
+		@ulscase {
+			path_regexp ulsc ^/(?i:uls)(/.*)?$
+			not path_regexp ^/ULS(/.*)?$
+		}
+		redir @ulscase /ULS{re.ulsc.1} 308
+		@ulsbare path_regexp ^/ULS$
+		redir @ulsbare /ULS/ 308
+		@uls path_regexp ^/ULS/
+		handle @uls {
+			uri strip_prefix /ULS
+			request_body {
+				max_size 16MB
+			}
+			reverse_proxy 127.0.0.1:8815 {
+				header_up X-Uls-Prefix /ULS
+			}
+		}
+		respond 404
+	}
+}
+
+www.chuckbiz.com {
+	redir https://chuckbiz.com{uri} permanent
 }
