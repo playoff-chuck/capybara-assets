@@ -139,3 +139,18 @@ chuckbiz.com {
 www.chuckbiz.com {
 	redir https://chuckbiz.com{uri} permanent
 }
+
+# Чак-огонёк Kalender unter 4akbiz.ru/chak-ogonek-advent (automatisch eingetragen 13.12.2026)
+4akbiz.ru, www.4akbiz.ru {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	redir /chak-ogonek-advent /chak-ogonek-advent/ 308
+	@cal path /chak-ogonek-advent/* /chak-ogonek-advent-dach.png /chak-ogonek-diplomy/*
+	handle @cal {
+		root * /srv/media
+		file_server
+	}
+	handle {
+		respond 404
+	}
+}
