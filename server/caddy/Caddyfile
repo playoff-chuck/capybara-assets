@@ -43,17 +43,9 @@
 }
 
 playcapybarasquad.com, www.playcapybarasquad.com {
-	# ULS-Arbeitsoberflaeche (Login)
-	# liegt unter /api/, weil der Service Worker des Spiels /api/ nicht anfasst
-	redir /api/uls /api/uls/ 308
-	handle_path /api/uls/* {
-		request_body {
-			max_size 16MB
-		}
-		reverse_proxy 127.0.0.1:8815 {
-			header_up -X-Uls-Prefix
-		}
-	}
+	# ULS-Arbeitsoberflaeche: umgezogen nach chuckbiz.com/ULS (13.12.2026)
+	redir /api/uls https://chuckbiz.com/ULS/ 302
+	redir /api/uls/* https://chuckbiz.com/ULS/ 302
 	# ULS/Stratos-Bot: Token-Seite
 	handle_path /ulsbot/* {
 		reverse_proxy 127.0.0.1:8811
