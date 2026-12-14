@@ -109,31 +109,12 @@ uls.2-29-147-164.sslip.io {
 	reverse_proxy 127.0.0.1:8811
 }
 
-# ULS-Arbeitsoberflaeche (Login) unter chuckbiz.com/ULS
+# ULS-Arbeitsoberflaeche: umgezogen auf den RU-Server (Timeweb), 14.12.2026 – bis DNS 4ak-bis.ru steht, auf sslip-Adresse
 chuckbiz.com {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	route {
-		# andere Schreibweise (/uls, /Uls ...) -> /ULS
-		@ulscase {
-			path_regexp ulsc ^/(?i:uls)(/.*)?$
-			not path_regexp ^/ULS(/.*)?$
-		}
-		redir @ulscase /ULS{re.ulsc.1} 308
-		@ulsbare path_regexp ^/ULS$
-		redir @ulsbare /ULS/ 308
-		@uls path_regexp ^/ULS/
-		handle @uls {
-			uri strip_prefix /ULS
-			request_body {
-				max_size 16MB
-			}
-			reverse_proxy 127.0.0.1:8815 {
-				header_up X-Uls-Prefix /ULS
-			}
-		}
-		respond 404
-	}
+	@u path_regexp u ^/(?i:uls)(/.*)?$
+	redir @u https://4akbiz.ru/uls{re.u.1}?{query} 302
+	respond 404
 }
 
 www.chuckbiz.com {
@@ -149,6 +130,21 @@ www.chuckbiz.com {
 	handle @cal {
 		root * /srv/media
 		file_server
+	}
+	# ULS-Arbeitsoberflaeche: laeuft auf dem RU-Server (Timeweb), hier nur Weiterleitung des Verkehrs (14.12.2026)
+	@ulscase {
+		path_regexp ulsc ^/(?i:uls)(/.*)?$
+		not path_regexp ^/uls(/.*)?$
+	}
+	redir @ulscase /uls{re.ulsc.1}?{query} 308
+	handle /uls* {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy https://uls.177-177-219-65.sslip.io {
+			header_up Host uls.177-177-219-65.sslip.io
+			header_up X-Uls-Host 4akbiz.ru
+		}
 	}
 	handle {
 		respond 404
