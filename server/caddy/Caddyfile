@@ -121,32 +121,3 @@ www.chuckbiz.com {
 	redir https://chuckbiz.com{uri} permanent
 }
 
-# Чак-огонёк Kalender unter 4akbiz.ru/chak-ogonek-advent (automatisch eingetragen 13.12.2026)
-4akbiz.ru, www.4akbiz.ru {
-	encode zstd gzip
-	header X-Robots-Tag "noindex, nofollow"
-	redir /chak-ogonek-advent /chak-ogonek-advent/ 308
-	@cal path /chak-ogonek-advent/* /chak-ogonek-advent-*.png /chak-ogonek-diplomy/*
-	handle @cal {
-		root * /srv/media
-		file_server
-	}
-	# ULS-Arbeitsoberflaeche: laeuft auf dem RU-Server (Timeweb), hier nur Weiterleitung des Verkehrs (14.12.2026)
-	@ulscase {
-		path_regexp ulsc ^/(?i:uls)(/.*)?$
-		not path_regexp ^/uls(/.*)?$
-	}
-	redir @ulscase /uls{re.ulsc.1}?{query} 308
-	handle /uls* {
-		request_body {
-			max_size 16MB
-		}
-		reverse_proxy https://uls.177-177-219-65.sslip.io {
-			header_up Host uls.177-177-219-65.sslip.io
-			header_up X-Uls-Host 4akbiz.ru
-		}
-	}
-	handle {
-		respond 404
-	}
-}
