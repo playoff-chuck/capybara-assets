@@ -79,6 +79,17 @@ www.playparkhaus.com {
 
 playparkhaus.com {
   encode zstd gzip
+  # Moltbook-Auswertung 16.12.2026: nur Abrufe von llms.txt und Bot-Portal protokollieren
+  log {
+    output file /var/log/caddy/park_bots.log {
+      roll_size 5MiB
+      roll_keep 3
+      roll_keep_for 720h
+    }
+    format json
+  }
+  @nolog not path /llms.txt /botapi/* /bots /bots/* /bots.html
+  skip_log @nolog
   handle /botapi/* {
     request_body {
       max_size 4KB
