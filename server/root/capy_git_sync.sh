@@ -6,7 +6,7 @@ export GIT_SSH_COMMAND="ssh -i /root/.ssh/capy_deploy"
 git pull -q --rebase origin main || true
 mkdir -p server/api server/root server/caddy
 cp /srv/capy-api/app.py /srv/capy-api/csfilter.py server/api/
-for f in capy_patch_deploy.sh capy_drive.py capy_daily_stats.py capy_cleanup.py capy_tg.py capy_git_sync.sh backup_ru.sh deploy_ru.sh gtok.py play_release.py testlab_daily.py testlab_run.py testlab_web.py autoplay_check.py rec_plane.py setup.sh; do [ -f /root/$f ] && cp /root/$f server/root/; done
+for f in capy_patch_deploy.sh capy_drive.py capy_daily_stats.py capy_cleanup.py capy_tg.py capy_git_sync.sh deploy_ru.sh gtok.py play_release.py testlab_daily.py testlab_run.py testlab_web.py autoplay_check.py rec_plane.py setup.sh; do [ -f /root/$f ] && cp /root/$f server/root/; done
 [ -f /etc/caddy/Caddyfile ] && cp /etc/caddy/Caddyfile server/caddy/
 crontab -l > server/root/crontab.txt 2>/dev/null || true
 # Secret-Sperre: bei Verdacht nichts committen
